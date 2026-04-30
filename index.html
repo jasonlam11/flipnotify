@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flip Notify — Never Miss a Flip</title>
+
+  <!-- Favicon: inline SVG with accent green F -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230a0a0a'/><text x='7' y='25' font-family='Arial Black,sans-serif' font-weight='900' font-size='23' fill='%2300e676'>F</text></svg>" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Flip Notify — Never Miss a Flip" />
+  <meta property="og:description" content="Real-time resell alerts across sneakers, cards, electronics, and more. Free to join." />
+  <meta property="og:type" content="website" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --surface-2: #161616;
+      --accent: #00ff87;
+      --accent-dim: rgba(0, 255, 135, 0.12);
+      --accent-mid: rgba(0, 255, 135, 0.4);
+      --text: #f0f0f0;
+      --text-muted: #888;
+      --text-faint: #444;
+      --border: #1e1e1e;
+      --nav-h: 64px;
+      --radius: 12px;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      /* push all content below fixed nav */
+      padding-top: var(--nav-h);
+    }
+
+    /* anchor links clear the fixed nav */
+    section, footer {
+      scroll-margin-top: var(--nav-h);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* ───────── SCROLL REVEAL ───────── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ───────── NAVBAR ───────── */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 40px;
+      height: var(--nav-h);
+      background: rgba(10, 10, 10, 0.75);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      transition: border-bottom-color 0.2s;
+    }
+
+    .nav-logo {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .nav-logo span {
+      color: var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 36px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 14px;
+      font-weight: 450;
+      color: var(--text-muted);
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* ───────── HAMBURGER ───────── */
+    .nav-hamburger {
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 6px;
+    }
+
+    .nav-hamburger span {
+      display: block;
+      width: 22px;
+      height: 2px;
+      background: var(--text-muted);
+      border-radius: 2px;
+      transition: transform 0.25s ease, opacity 0.2s ease;
+    }
+
+    .nav-hamburger.open span:nth-child(1) {
+      transform: translateY(7px) rotate(45deg);
+    }
+
+    .nav-hamburger.open span:nth-child(2) {
+      opacity: 0;
+      transform: scaleX(0);
+    }
+
+    .nav-hamburger.open span:nth-child(3) {
+      transform: translateY(-7px) rotate(-45deg);
+    }
+
+    /* ───────── MOBILE MENU ───────── */
+    .mobile-menu {
+      display: none;
+      flex-direction: column;
+      gap: 0;
+      position: fixed;
+      top: var(--nav-h);
+      left: 0;
+      right: 0;
+      z-index: 99;
+      background: rgba(10, 10, 10, 0.97);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 24px 28px;
+    }
+
+    .mobile-menu.open {
+      display: flex;
+    }
+
+    .mobile-menu ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 20px;
+    }
+
+    .mobile-menu ul li a {
+      display: block;
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--text-muted);
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      transition: color 0.2s;
+    }
+
+    .mobile-menu ul li:first-child a {
+      border-top: 1px solid var(--border);
+    }
+
+    .mobile-menu ul li a:hover {
+      color: var(--text);
+    }
+
+    .mobile-menu .btn-primary {
+      width: 100%;
+      justify-content: center;
+      font-size: 15px;
+      padding: 14px 20px;
+    }
+
+    /* ───────── TICKER ───────── */
+    .ticker-wrap {
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      /* no scroll reveal — always visible */
+    }
+
+    .ticker-inner {
+      display: flex;
+      width: max-content;
+      animation: ticker-scroll 40s linear infinite;
+    }
+
+    .ticker-inner:hover {
+      animation-play-state: paused;
+    }
+
+    .ticker-track {
+      display: flex;
+      align-items: center;
+      padding: 10px 0;
+    }
+
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      padding: 0 24px;
+      white-space: nowrap;
+    }
+
+    .ticker-dot {
+      display: inline-block;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--text-faint);
+      flex-shrink: 0;
+    }
+
+    @keyframes ticker-scroll {
+      0%   { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* ───────── BUTTONS ───────── */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent);
+      color: #000;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 650;
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s;
+      letter-spacing: 0.01em;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.88;
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 12px 24px;
+      border-radius: 8px;
+      border: 1px solid #2a2a2a;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .btn-ghost:hover {
+      color: var(--text);
+      border-color: #3a3a3a;
+    }
+
+    /* ───────── HERO ───────── */
+    #hero {
+      position: relative;
+      min-height: calc(100vh - var(--nav-h));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 80px 24px 100px;
+      overflow: hidden;
+    }
+
+    .hero-glow {
+      position: absolute;
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 700px;
+      height: 500px;
+      background: radial-gradient(ellipse at center, rgba(0, 255, 135, 0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      max-width: 780px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 28px;
+    }
+
+    .hero-eyebrow::before {
+      content: '';
+      display: block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .hero-headline {
+      /* Fix #3: min lowered so 320px screens don't overflow */
+      font-size: clamp(36px, 10vw, 96px);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: #fff;
+      margin-bottom: 24px;
+    }
+
+    .hero-headline .accent {
+      color: var(--accent);
+    }
+
+    .hero-sub {
+      font-size: clamp(15px, 2.2vw, 20px);
+      font-weight: 400;
+      color: var(--text-muted);
+      max-width: 560px;
+      margin: 0 auto 40px;
+      line-height: 1.65;
+    }
+
+    .hero-buttons {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 36px;
+    }
+
+    .hero-buttons .btn-primary {
+      font-size: 15px;
+      padding: 14px 28px;
+    }
+
+    .hero-trust {
+      font-size: 13px;
+      color: var(--text-faint);
+      letter-spacing: 0.02em;
+    }
+
+    .hero-trust span {
+      color: #555;
+    }
+
+    /* ───────── STATS ───────── */
+    #stats {
+      padding: 80px 40px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stats-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .stat-item {
+      flex: 1;
+      text-align: center;
+      padding: 0 40px;
+    }
+
+    .stat-item + .stat-item {
+      border-left: 1px solid var(--border);
+    }
+
+    .stat-number {
+      font-size: clamp(36px, 5vw, 52px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #fff;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .stat-number .accent {
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* ───────── FEATURES ───────── */
+    #features {
+      padding: 120px 40px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .section-heading {
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #fff;
+      margin-bottom: 64px;
+      line-height: 1.1;
+    }
+
+    /* Fix #4: explicit per-card borders instead of gap+background trick
+       so retina screens render crisp 1-device-pixel lines */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .feature-card {
+      background: var(--surface);
+      padding: 36px 32px;
+      transition: background 0.2s;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* remove right border on last column */
+    .feature-card:nth-child(3n) {
+      border-right: none;
+    }
+
+    /* remove bottom border on last row (cards 4-6 of 6) */
+    .feature-card:nth-child(n+4) {
+      border-bottom: none;
+    }
+
+    .feature-card:hover {
+      background: var(--surface-2);
+    }
+
+    .feature-icon {
+      font-size: 28px;
+      margin-bottom: 20px;
+      display: block;
+      line-height: 1;
+    }
+
+    .feature-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 10px;
+      letter-spacing: -0.01em;
+    }
+
+    .feature-desc {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    /* ───────── HOW IT WORKS ───────── */
+    #how-it-works {
+      padding: 120px 40px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .how-inner {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .how-inner .section-heading {
+      text-align: center;
+    }
+
+    .steps-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+      position: relative;
+    }
+
+    .step {
+      flex: 1;
+      text-align: center;
+      padding: 0 32px;
+      position: relative;
+    }
+
+    /* Fix #5: correct percentage-based positioning
+       With 3 equal flex children, centers sit at 16.67%, 50%, 83.33%.
+       Line runs right-edge of circle 1 → left-edge of circle 3. */
+    .steps-connector-line {
+      position: absolute;
+      top: 24px; /* vertical center of the 48px circle */
+      left: calc(16.67% + 24px);   /* right side of step-1 circle */
+      right: calc(16.67% + 24px);  /* left side of step-3 circle */
+      height: 1px;
+      background: var(--border);
+      z-index: 0;
+    }
+
+    .step-number {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .step-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 10px;
+      letter-spacing: -0.01em;
+    }
+
+    .step-desc {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* ───────── PRICING ───────── */
+    #pricing {
+      padding: 120px 40px;
+      max-width: 560px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .pricing-eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 20px;
+    }
+
+    #pricing .section-heading {
+      margin-bottom: 56px;
+    }
+
+    .pricing-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 48px 44px;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pricing-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--accent-mid), transparent);
+    }
+
+    .pricing-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-dim);
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 24px;
+    }
+
+    .pricing-price {
+      font-size: 52px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      color: #fff;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .pricing-period {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 32px;
+    }
+
+    .pricing-divider {
+      height: 1px;
+      background: var(--border);
+      margin-bottom: 32px;
+    }
+
+    .pricing-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+
+    .pricing-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 15px;
+      color: var(--text-muted);
+    }
+
+    .pricing-features li::before {
+      content: '';
+      display: block;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-dim);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8l3.5 3.5L13 5' stroke='%2300ff87' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-size: contain;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .pricing-card .btn-primary {
+      width: 100%;
+      justify-content: center;
+      font-size: 15px;
+      padding: 14px 24px;
+    }
+
+    /* ───────── TESTIMONIALS ───────── */
+    #testimonials {
+      padding: 120px 40px;
+      border-top: 1px solid var(--border);
+    }
+
+    .testimonials-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    .testimonials-inner .section-heading {
+      text-align: center;
+      margin-bottom: 72px;
+    }
+
+    .testimonials-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 48px;
+    }
+
+    .testimonial {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .testimonial-quote {
+      font-size: 15px;
+      color: var(--text-muted);
+      line-height: 1.7;
+      font-style: italic;
+    }
+
+    .testimonial-author {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .author-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #1e1e1e;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .author-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .author-role {
+      font-size: 12px;
+      color: var(--text-faint);
+      margin-top: 2px;
+    }
+
+    /* ───────── FAQ ───────── */
+    #faq {
+      padding: 120px 40px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .faq-inner {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .faq-inner .section-heading {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .faq-item {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .faq-item:first-child {
+      border-top: 1px solid var(--border);
+    }
+
+    .faq-question {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      text-align: left;
+      padding: 24px 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      transition: color 0.2s;
+    }
+
+    .faq-question:hover {
+      color: #fff;
+    }
+
+    .faq-icon {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      position: relative;
+      color: var(--text-faint);
+      transition: color 0.2s;
+    }
+
+    .faq-icon::before,
+    .faq-icon::after {
+      content: '';
+      position: absolute;
+      background: currentColor;
+      border-radius: 2px;
+      transition: transform 0.3s ease;
+    }
+
+    .faq-icon::before {
+      width: 14px;
+      height: 2px;
+      top: 11px;
+      left: 5px;
+    }
+
+    .faq-icon::after {
+      width: 2px;
+      height: 14px;
+      top: 5px;
+      left: 11px;
+    }
+
+    .faq-item.open .faq-icon::after {
+      transform: rotate(90deg);
+    }
+
+    .faq-item.open .faq-icon {
+      color: var(--accent);
+    }
+
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.35s ease;
+    }
+
+    .faq-item.open .faq-answer {
+      max-height: 400px;
+    }
+
+    .faq-answer-inner {
+      font-size: 15px;
+      color: var(--text-muted);
+      line-height: 1.7;
+      padding-bottom: 24px;
+    }
+
+    /* ───────── FINAL CTA ───────── */
+    #cta {
+      padding: 140px 40px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta-glow {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 600px;
+      height: 300px;
+      background: radial-gradient(ellipse at center, rgba(0, 255, 135, 0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .cta-content {
+      position: relative;
+      z-index: 1;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .cta-headline {
+      font-size: clamp(36px, 5vw, 60px);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      color: #fff;
+      margin-bottom: 16px;
+      line-height: 1.05;
+    }
+
+    .cta-sub {
+      font-size: 16px;
+      color: var(--text-muted);
+      margin-bottom: 40px;
+    }
+
+    #cta .btn-primary {
+      font-size: 16px;
+      padding: 16px 36px;
+    }
+
+    /* ───────── FOOTER ───────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .footer-logo {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .footer-logo span {
+      color: var(--accent);
+    }
+
+    .footer-nav {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      list-style: none;
+    }
+
+    .footer-nav a {
+      font-size: 13px;
+      color: var(--text-faint);
+      transition: color 0.2s;
+    }
+
+    .footer-nav a:hover {
+      color: var(--text-muted);
+    }
+
+    .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .footer-discord {
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 500;
+      transition: opacity 0.2s;
+    }
+
+    .footer-discord:hover {
+      opacity: 0.7;
+    }
+
+    .footer-copy {
+      font-size: 12px;
+      color: var(--text-faint);
+    }
+
+    /* ───────── RESPONSIVE ───────── */
+
+    /* Fix #7: tablet footer breakpoint (641–900px) */
+    @media (max-width: 900px) {
+      footer {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+        padding: 28px 32px;
+      }
+
+      .footer-right {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      nav {
+        padding: 0 20px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      /* show hamburger on mobile */
+      .nav-hamburger {
+        display: flex;
+      }
+
+      /* hide desktop discord btn on mobile to avoid clutter */
+      .nav-actions .btn-primary {
+        display: none;
+      }
+
+      #hero {
+        padding: 60px 20px 80px;
+      }
+
+      #stats {
+        padding: 60px 20px;
+      }
+
+      .stats-row {
+        flex-direction: column;
+        gap: 40px;
+      }
+
+      .stat-item + .stat-item {
+        border-left: none;
+        border-top: 1px solid var(--border);
+        padding-top: 40px;
+      }
+
+      #features {
+        padding: 80px 20px;
+      }
+
+      /* Fix #4 mobile: 1-column border resets */
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .feature-card {
+        border-right: none;
+      }
+
+      /* restore bottom borders for all but last in 1-col layout */
+      .feature-card:nth-child(n+4) {
+        border-bottom: 1px solid var(--border);
+      }
+
+      .feature-card:last-child {
+        border-bottom: none;
+      }
+
+      #how-it-works {
+        padding: 80px 20px;
+      }
+
+      .steps-row {
+        flex-direction: column;
+        gap: 40px;
+      }
+
+      .steps-connector-line {
+        display: none;
+      }
+
+      #pricing {
+        padding: 80px 20px;
+      }
+
+      .pricing-card {
+        padding: 36px 28px;
+      }
+
+      #testimonials {
+        padding: 80px 20px;
+      }
+
+      .testimonials-row {
+        grid-template-columns: 1fr;
+        gap: 48px;
+      }
+
+      #faq {
+        padding: 80px 20px;
+      }
+
+      #cta {
+        padding: 100px 20px;
+      }
+
+      footer {
+        padding: 28px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav id="main-nav">
+    <a href="#hero" class="nav-logo">Flip<span>Notify</span></a>
+    <ul class="nav-links">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a href="https://discord.gg/K8wemZHPmV" class="btn-primary" target="_blank" rel="noopener">
+        Join Discord
+      </a>
+      <button class="nav-hamburger" id="nav-hamburger" aria-label="Open menu" aria-expanded="false">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MOBILE MENU -->
+  <div class="mobile-menu" id="mobile-menu" role="dialog" aria-label="Navigation">
+    <ul>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <a href="https://discord.gg/K8wemZHPmV" class="btn-primary" target="_blank" rel="noopener">Join Discord</a>
+  </div>
+
+  <!-- TICKER -->
+  <!-- Fix #1: duplicated track so translateX(-50%) loops seamlessly with zero jump -->
+  <div class="ticker-wrap" aria-hidden="true">
+    <div class="ticker-inner">
+      <div class="ticker-track">
+        <span class="ticker-item">Sneakers</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Trading Cards</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Electronics</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Pokémon</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">LEGO</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Funko Pop</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">GPUs</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Consoles</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Collectibles</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">MTG</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">One Piece</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Hot Wheels</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Limited Drops</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Streetwear</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Deals</span>
+        <span class="ticker-dot"></span>
+      </div>
+      <!-- Duplicate track — enables seamless infinite loop -->
+      <div class="ticker-track" aria-hidden="true">
+        <span class="ticker-item">Sneakers</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Trading Cards</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Electronics</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Pokémon</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">LEGO</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Funko Pop</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">GPUs</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Consoles</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Collectibles</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">MTG</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">One Piece</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Hot Wheels</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Limited Drops</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Streetwear</span>
+        <span class="ticker-dot"></span>
+        <span class="ticker-item">Deals</span>
+        <span class="ticker-dot"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="hero-glow"></div>
+    <div class="hero-content">
+      <div class="hero-eyebrow">Live Now</div>
+      <h1 class="hero-headline">Never miss<br>a <span class="accent">flip.</span></h1>
+      <p class="hero-sub">Real-time alerts across sneakers, cards, electronics, deals, and more. Be first. Every time.</p>
+      <div class="hero-buttons">
+        <a href="https://discord.gg/K8wemZHPmV" class="btn-primary" target="_blank" rel="noopener">
+          Join Discord
+        </a>
+        <a href="#features" class="btn-ghost">See how it works</a>
+      </div>
+      <p class="hero-trust">Free to join <span>·</span> Instant alerts <span>·</span> All categories</p>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section id="stats">
+    <div class="stats-row">
+      <div class="stat-item">
+        <div class="stat-number">1,000<span class="accent">+</span></div>
+        <div class="stat-label">Members</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number">50<span class="accent">+</span></div>
+        <div class="stat-label">Monitored Sites</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number">24<span class="accent">/</span>7</div>
+        <div class="stat-label">Live Alerts</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features">
+    <h2 class="section-heading">Everything you need<br>to flip smarter</h2>
+    <div class="features-grid">
+
+      <div class="feature-card">
+        <span class="feature-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00ff87" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </span>
+        <div class="feature-title">Real-Time Monitors</div>
+        <p class="feature-desc">Sub-second alerts the moment inventory drops or prices move. No delays, no missed windows.</p>
+      </div>
+
+      <div class="feature-card">
+        <span class="feature-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00ff87" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/>
+          </svg>
+        </span>
+        <div class="feature-title">Sneakers & Hype Drops</div>
+        <p class="feature-desc">Coverage across Nike, Adidas, SNKRS, StockX, GOAT, and every boutique that matters.</p>
+      </div>
+
+      <div class="feature-card">
+        <span class="feature-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00ff87" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <path d="M8 21h8M12 17v4"/>
+          </svg>
+        </span>
+        <div class="feature-title">Trading Cards & TCG</div>
+        <p class="feature-desc">Pokémon, MTG, One Piece, and more. Sealed product restocks and sealed deals hit your feed first.</p>
+      </div>
+
+      <div class="feature-card">
+        <span class="feature-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00ff87" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="8" width="16" height="12" rx="2"/>
+            <path d="M8 8V6a4 4 0 0 1 8 0v2"/>
+          </svg>
+        </span>
+        <div class="feature-title">Electronics & Deals</div>
+        <p class="feature-desc">GPUs, consoles, and retailer price errors. We watch Amazon, Best Buy, Walmart and more around the clock.</p>
+      </div>
+
+      <div class="feature-card">
+        <span class="feature-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00ff87" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/>
+          </svg>
+        </span>
+        <div class="feature-title">Collectibles & Toys</div>
+        <p class="feature-desc">LEGO, Funko, Hot Wheels, and limited-run drops. Never scroll product pages again.</p>
+      </div>
+
+      <div class="feature-card">
+        <span class="feature-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00ff87" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </span>
+        <div class="feature-title">Expert Community</div>
+        <p class="feature-desc">Thousands of resellers sharing leads, tools, and sourcing strategies daily in real time.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how-it-works">
+    <div class="how-inner">
+      <h2 class="section-heading">How it works</h2>
+      <div class="steps-row">
+        <div class="steps-connector-line"></div>
+
+        <div class="step">
+          <div class="step-number">1</div>
+          <div class="step-title">Join the Discord</div>
+          <p class="step-desc">Click the link, join for free, and you're in instantly — no waitlist, no setup.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-number">2</div>
+          <div class="step-title">Pick your alerts</div>
+          <p class="step-desc">Select the categories you care about and we'll route the right alerts to you.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-number">3</div>
+          <div class="step-title">Start flipping</div>
+          <p class="step-desc">Get notified the second a drop hits. Move fast and pocket the margin.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section id="pricing">
+    <div class="pricing-eyebrow">Pricing</div>
+    <h2 class="section-heading">Simple pricing,<br>serious results</h2>
+    <div class="pricing-card">
+      <div class="pricing-badge">Free Plan</div>
+      <div class="pricing-price">$0</div>
+      <div class="pricing-period">per month — no credit card required</div>
+      <div class="pricing-divider"></div>
+      <ul class="pricing-features">
+        <li>Access to all alert channels</li>
+        <li>Real-time monitors across every category</li>
+        <li>Community deal sharing and resell tips</li>
+        <li>Restocks, price errors, and limited drops</li>
+        <li>Instant Discord notifications</li>
+      </ul>
+      <a href="https://discord.gg/K8wemZHPmV" class="btn-primary" target="_blank" rel="noopener">
+        Join Discord — It's Free
+      </a>
+    </div>
+  </section>
+
+  <!-- TESTIMONIALS -->
+  <section id="testimonials">
+    <div class="testimonials-inner">
+      <h2 class="section-heading">What members are saying</h2>
+      <div class="testimonials-row">
+
+        <div class="testimonial">
+          <p class="testimonial-quote">"Flipped three Pokémon sealed cases within a week of joining. The restock alerts are incredibly fast — nothing comes close."</p>
+          <div class="testimonial-author">
+            <div class="author-avatar">MK</div>
+            <div>
+              <div class="author-name">Marcus K.</div>
+              <div class="author-role">TCG Reseller</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="testimonial">
+          <p class="testimonial-quote">"I copped a 4090 at MSRP thanks to a Best Buy alert. Sold it same day for $400 profit. This community pays for itself immediately."</p>
+          <div class="testimonial-author">
+            <div class="author-avatar">JL</div>
+            <div>
+              <div class="author-name">Jordan L.</div>
+              <div class="author-role">Electronics Flipper</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="testimonial">
+          <p class="testimonial-quote">"I've tried five notify groups. Flip Notify is the only one that consistently beats manual checks. The sneaker monitors are insane."</p>
+          <div class="testimonial-author">
+            <div class="author-avatar">AT</div>
+            <div>
+              <div class="author-name">Aisha T.</div>
+              <div class="author-role">Sneaker Reseller</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="faq-inner">
+      <h2 class="section-heading">Questions</h2>
+      <div class="faq-list">
+
+        <div class="faq-item">
+          <button class="faq-question" aria-expanded="false">
+            What is Flip Notify?
+            <span class="faq-icon" aria-hidden="true"></span>
+          </button>
+          <div class="faq-answer" role="region">
+            <div class="faq-answer-inner">
+              Flip Notify is a Discord-based notification service that sends you real-time alerts when products restock, go on sale, or drop at major retailers. We cover sneakers, trading cards, electronics, collectibles, deals, and more — all in one place.
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question" aria-expanded="false">
+            What categories do you cover?
+            <span class="faq-icon" aria-hidden="true"></span>
+          </button>
+          <div class="faq-answer" role="region">
+            <div class="faq-answer-inner">
+              We monitor sneakers and hype footwear, trading cards (Pokémon, MTG, One Piece, and more), electronics, collectible toys, LEGO, general retail deals, and limited-run product drops across 50+ sites and growing.
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question" aria-expanded="false">
+            Is it really free?
+            <span class="faq-icon" aria-hidden="true"></span>
+          </button>
+          <div class="faq-answer" role="region">
+            <div class="faq-answer-inner">
+              Yes — joining Flip Notify is completely free. You get full access to all alert channels and community features just by joining the Discord. No credit card, no trial period.
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question" aria-expanded="false">
+            Do I need any tools or bots?
+            <span class="faq-icon" aria-hidden="true"></span>
+          </button>
+          <div class="faq-answer" role="region">
+            <div class="faq-answer-inner">
+              No. Flip Notify sends alerts directly to Discord — just join, enable notifications on the channels you want, and you're set. Optional guides for bots, proxies, and checkout tools are available in the community for members who want to go deeper.
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question" aria-expanded="false">
+            How do I get started?
+            <span class="faq-icon" aria-hidden="true"></span>
+          </button>
+          <div class="faq-answer" role="region">
+            <div class="faq-answer-inner">
+              Click any "Join Discord" button on this page. Once you're in, head to the #get-started channel for a quick walkthrough. You'll be receiving alerts within minutes.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section id="cta">
+    <div class="cta-glow"></div>
+    <div class="cta-content">
+      <h2 class="cta-headline">Ready to start<br>flipping?</h2>
+      <p class="cta-sub">Join over 1,000 resellers getting alerts right now. It's free.</p>
+      <a href="https://discord.gg/K8wemZHPmV" class="btn-primary" target="_blank" rel="noopener">
+        Join Discord
+      </a>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <a href="#hero" class="footer-logo">Flip<span>Notify</span></a>
+    <ul class="footer-nav">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <div class="footer-right">
+      <a href="https://discord.gg/K8wemZHPmV" class="footer-discord" target="_blank" rel="noopener">Discord ↗</a>
+      <span class="footer-copy">© 2025 Flip Notify. All rights reserved.</span>
+    </div>
+  </footer>
+
+  <script>
+    // ── FAQ accordion ──────────────────────────────────────
+    document.querySelectorAll('.faq-question').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = btn.closest('.faq-item');
+        const isOpen = item.classList.contains('open');
+
+        document.querySelectorAll('.faq-item.open').forEach(openItem => {
+          openItem.classList.remove('open');
+          openItem.querySelector('.faq-question').setAttribute('aria-expanded', 'false');
+        });
+
+        if (!isOpen) {
+          item.classList.add('open');
+          btn.setAttribute('aria-expanded', 'true');
+        }
+      });
+    });
+
+    // ── Navbar scroll border ───────────────────────────────
+    const mainNav = document.getElementById('main-nav');
+    window.addEventListener('scroll', () => {
+      mainNav.style.borderBottomColor = window.scrollY > 20
+        ? 'rgba(255,255,255,0.06)'
+        : 'rgba(255,255,255,0.04)';
+    }, { passive: true });
+
+    // ── Hamburger menu (Fix #2: close on outside click) ────
+    const hamburger = document.getElementById('nav-hamburger');
+    const mobileMenu = document.getElementById('mobile-menu');
+
+    function closeMenu() {
+      mobileMenu.classList.remove('open');
+      hamburger.classList.remove('open');
+      hamburger.setAttribute('aria-expanded', 'false');
+    }
+
+    hamburger.addEventListener('click', e => {
+      e.stopPropagation();
+      const opening = !mobileMenu.classList.contains('open');
+      mobileMenu.classList.toggle('open');
+      hamburger.classList.toggle('open');
+      hamburger.setAttribute('aria-expanded', String(opening));
+    });
+
+    // Close when clicking anywhere outside menu+hamburger
+    document.addEventListener('click', e => {
+      if (
+        mobileMenu.classList.contains('open') &&
+        !mobileMenu.contains(e.target) &&
+        !hamburger.contains(e.target)
+      ) {
+        closeMenu();
+      }
+    });
+
+    // Close when a mobile nav link is tapped
+    mobileMenu.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', closeMenu);
+    });
+
+    // ── Scroll reveal — Fix #6 ─────────────────────────────
+    // Add .reveal class via JS so non-JS visitors always see content
+    const revealTargets = document.querySelectorAll('section, footer');
+    revealTargets.forEach(el => el.classList.add('reveal'));
+
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+    revealTargets.forEach(el => revealObserver.observe(el));
+  </script>
+
+</body>
+</html>
